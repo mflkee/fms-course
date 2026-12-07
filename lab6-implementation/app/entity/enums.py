@@ -1,7 +1,7 @@
-"""Перечисления предметной области (DESIGN.md, раздел 5).
+"""Перечисления предметной области.
 
-Python-имена — английские, значения — тоже; соответствие русским значениям
-модели зафиксировано в README (таблица «перечисление → значения»).
+Значения строковые: они попадают в JSON без отдельного преобразования, а в
+документации и тестах читаются так же, как в лабораторных 1–5.
 """
 
 from __future__ import annotations
@@ -9,108 +9,29 @@ from __future__ import annotations
 from enum import StrEnum
 
 
-class CitizenStatus(StrEnum):
-    REGISTERED = "registered"          # зарегистрирован
-    EMPLOYED = "employed"              # трудоустроен
-    UNEMPLOYED = "unemployed"          # без_работы
-    DEPARTED = "departed"              # выехал
-
-
-class PatentStatus(StrEnum):
-    ACTIVE = "active"        # действует
-    EXPIRING = "expiring"    # истекает
-    EXPIRED = "expired"      # истёк
-    ARCHIVED = "archived"    # архивный (аннулирован / выдан новый)
-
-
-CURRENT_PATENT_STATUSES = frozenset(
-    {PatentStatus.ACTIVE, PatentStatus.EXPIRING}
-)
-
-
-class ArchiveBasis(StrEnum):
-    ANNULLED = "annulled"          # аннулирован
-    EXPIRED = "expired"            # истёк
-    NEW_PATENT = "new_patent"      # выдан новый
-    MVD_DECISION = "mvd_decision"  # решение МВД
-
-
 class ContractKind(StrEnum):
-    EMPLOYMENT = "employment"  # трудовой
-    CIVIL = "civil"            # ГПХ
-
-
-class ContractStatus(StrEnum):
-    DRAFT = "draft"                          # черновик
-    CONCLUDED = "concluded"                  # заключён
-    NOTIFICATION_SENT = "notification_sent"  # уведомление_направлено
-    TERMINATED = "terminated"                # прекращён
-    CANCELLED = "cancelled"                  # отменён (неуспешная попытка)
-
-
-ACTIVE_CONTRACT_STATUSES = frozenset(
-    {ContractStatus.CONCLUDED, ContractStatus.NOTIFICATION_SENT}
-)
-
-
-class NotificationChannel(StrEnum):
-    EPGU = "epgu"                          # ЕПГУ
-    POST = "post"                          # почта
-    PERSONAL_ACCOUNT = "personal_account"  # личный_кабинет
-    EMAIL = "email"
-    SMS = "sms"
-
-
-class NotificationStatus(StrEnum):
-    PREPARED = "prepared"    # подготовлено
-    SENT = "sent"            # направлено
-    DELIVERED = "delivered"  # доставлено
-    OVERDUE = "overdue"      # просрочено (отправлено после срока)
-    ERROR = "error"          # ошибка
-
-
-class PointKind(StrEnum):
-    CONCLUDE_CONTRACT = "conclude_contract"  # заключить_договор
-    SEND_NOTIFICATION = "send_notification"  # направить_уведомление
-    EXTEND_PATENT = "extend_patent"          # продлить_патент
-    CONTRACT_END = "contract_end"            # окончание_договора
+    EMPLOYMENT = "трудовой"
+    CIVIL = "ГПХ"
 
 
 class PointStatus(StrEnum):
-    OPEN = "open"            # открыта
-    CRITICAL = "critical"    # критическая
-    DONE = "done"            # выполнена
-    OVERDUE = "overdue"      # просрочена
-    CANCELLED = "cancelled"  # отменена
+    IN_PROGRESS = "в работе"
+    DONE = "выполнено"
+    DONE_LATE = "выполнено с просрочкой"
+    EXPIRED = "срок истёк"
 
 
-OPEN_POINT_STATUSES = frozenset(
-    {PointStatus.OPEN, PointStatus.CRITICAL, PointStatus.OVERDUE}
-)
+class TermUnit(StrEnum):
+    MONTHS = "months"
+    WORKING_DAYS = "working_days"
 
 
-class ReminderStatus(StrEnum):
-    SCHEDULED = "scheduled"  # запланировано
-    SHOWN = "shown"          # показано в личном кабинете
-    SKIPPED = "skipped"      # пропущено: точка закрыта, патент архивный или согласие отозвано
+class BaseDate(StrEnum):
+    PATENT_ISSUE = "patent_issue_date"
+    RVP_ISSUE = "rvp_issue_date"
 
 
-class OrganizationType(StrEnum):
-    ORGANIZATION = "organization"        # организация
-    SOLE_PROPRIETOR = "sole_proprietor"  # ИП
-    CIVIL_CUSTOMER = "civil_customer"    # заказчик_ГПХ
-
-
-class WorkMode(StrEnum):
-    FULL_DAY = "full_day"          # полный_день
-    PART_TIME = "part_time"        # неполный_день
-    SHIFT = "shift"                # сменный
-
-
-class DocumentType(StrEnum):
-    PATENT = "patent"              # патент
-    CONTRACT = "contract"          # договор
-    AGREEMENT = "agreement"        # соглашение
-    NOTIFICATION = "notification"  # уведомление
-    RECEIPT = "receipt"            # квитанция
-    INVENTORY = "inventory"        # опись
+class RuleKind(StrEnum):
+    EMPLOYMENT = "7.1"
+    NOTIFICATION = "7.2"
+    RVP_REGISTRATION = "10.3"

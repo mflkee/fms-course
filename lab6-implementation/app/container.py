@@ -1,139 +1,59 @@
-"""Сборка зависимостей: единственное место, где слои соединяются.
+"""Сборка зависимостей приложения.
 
-Сервисы получают репозитории и шлюзы через конструктор — ни один сервис не
-создаёт зависимости сам. Замена in-memory репозитория на БД или заглушки
-шлюза на реальный клиент делается здесь.
+Единственное место, где слои соединяются. Сервисы получают репозитории,
+календарь и часы через конструктор; замена in-memory хранилища на БД или
+тестового календаря на производственный делается здесь.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
-from app.control.contract_service import ContractService
-from app.control.deadline_service import DeadlineService
-from app.control.notification_service import NotificationService
-from app.control.patent_service import PatentService
-from app.control.reminder_service import ReminderService
+from app.calendar.base import Calendar
+from app.calendar.production import ProductionCalendar
+from app.control.anketa_service import AnketaService
+from app.control.roadmap_service import RoadmapService
+from app.control.term_calculator import TermCalculator
+from app.entity.citizen import Citizen
 from app.entity.clock import Clock, SystemClock
-from app.gateway import FailurePolicy, Gateways
-from app.repository.catalogs import (
-    ActivityTypeRepository,
-    MvdOfficeRepository,
-    RegionRepository,
-)
-from app.repository.contracts import ContractRepository
-from app.repository.deadline_points import DeadlinePointRepository, ReminderRepository
-from app.repository.documents import DocumentRepository
-from app.repository.notifications import NotificationRepository
-from app.repository.patents import PatentRepository
-from app.repository.people import CitizenRepository, EmployerRepository
+from app.entity.rule import Rule, default_rules
+from app.repository.memory import CitizenRepository, PointRepository, RuleRepository
 
 
-@dataclass(kw_only=True)
+@dataclass(slots=True)
 class Container:
     clock: Clock
-    policy: FailurePolicy
-    gateways: Gateways
-
-    patents: PatentRepository
-    contracts: ContractRepository
-    notifications: NotificationRepository
-    points: DeadlinePointRepository
-    reminders: ReminderRepository
-    documents: DocumentRepository
+    calendar: Calendar
     citizens: CitizenRepository
-    employers: EmployerRepository
-    regions: RegionRepository
-    activities: ActivityTypeRepository
-    offices: MvdOfficeRepository
-
-    deadline_service: DeadlineService
-    reminder_service: ReminderService
-    patent_service: PatentService
-    contract_service: ContractService
-    notification_service: NotificationService
+    rules: RuleRepository
+    points: PointRepository
+    calculator: TermCalculator
+    anketa_service: AnketaService
+    roadmap_service: RoadmapService
 
 
 def build_container(
     *,
     clock: Clock | None = None,
-    policy: FailurePolicy | None = None,
+    calendar: Calendar | None = None,
+    rules: list[Rule] | None = None,
+    citizen: Citizen | None = None,
 ) -> Container:
     clock = clock or SystemClock()
-    policy = policy or FailurePolicy.from_env()
-    gateways = Gateways.build(policy)
-
-    patents = PatentRepository()
-    contracts = ContractRepository()
-    notifications = NotificationRepository()
-    points = DeadlinePointRepository(patents)
-    reminders = ReminderRepository(points)
-    documents = DocumentRepository()
-    citizens = CitizenRepository()
-    employers = EmployerRepository()
-    regions = RegionRepository()
-    activities = ActivityTypeRepository()
-    offices = MvdOfficeRepository()
-
-    reminder_service = ReminderService(reminders, points, citizens, patents, clock)
-    deadline_service = DeadlineService(
-        points, patents, contracts, reminder_service, clock
-    )
-    patent_service = PatentService(
-        patents,
-        contracts,
-        points,
-        citizens,
-        regions,
-        activities,
-        documents,
-        deadline_service,
-        reminder_service,
-        clock,
-    )
-    contract_service = ContractService(
-        contracts,
-        patents,
-        employers,
-        activities,
-        documents,
-        notifications,
-        deadline_service,
-        reminder_service,
-        clock,
-    )
-    notification_service = NotificationService(
-        notifications,
-        contracts,
-        patents,
-        points,
-        offices,
-        documents,
-        deadline_service,
-        reminder_service,
-        gateways.epgu,
-        gateways.post,
-        clock,
-    )
-
+    calendar = calendar or ProductionCalendar()
+    citizens = CitizenRepository(citizen or Citizen(id="citizen-1"))
+    rule_repository = RuleRepository(rules if rules is not None else default_rules())
+    points = PointRepository()
+    calculator = TermCalculator(calendar)
+    anketa_service = AnketaService(citizens, clock)
+    roadmap_service = RoadmapService(citizens, rule_repository, points, calculator, clock)
     return Container(
         clock=clock,
-        policy=policy,
-        gateways=gateways,
-        patents=patents,
-        contracts=contracts,
-        notifications=notifications,
-        points=points,
-        reminders=reminders,
-        documents=documents,
+        calendar=calendar,
         citizens=citizens,
-        employers=employers,
-        regions=regions,
-        activities=activities,
-        offices=offices,
-        deadline_service=deadline_service,
-        reminder_service=reminder_service,
-        patent_service=patent_service,
-        contract_service=contract_service,
-        notification_service=notification_service,
+        rules=rule_repository,
+        points=points,
+        calculator=calculator,
+        anketa_service=anketa_service,
+        roadmap_service=roadmap_service,
     )

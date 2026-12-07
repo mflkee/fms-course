@@ -1,4 +1,4 @@
-"""Зависимость boundary-слоя: контейнер сервисов."""
+"""Зависимости boundary-слоя."""
 
 from __future__ import annotations
 

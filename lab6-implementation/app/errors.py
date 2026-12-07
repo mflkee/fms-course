@@ -1,9 +1,4 @@
-"""Ошибки уровня приложения и их отображение в HTTP.
-
-Предметные ошибки не знают про HTTP-коды «изнутри»: сервис бросает
-``ConflictError``/``ValidationFailure``, а слой boundary превращает их в 409/422.
-Так модель остаётся независимой от веб-фреймворка.
-"""
+"""Предметные ошибки и их JSON-представление."""
 
 from __future__ import annotations
 
@@ -11,54 +6,28 @@ from typing import Any
 
 
 class DomainError(Exception):
-    """Базовая предметная ошибка."""
-
-    status_code = 400
-    code = "DOMAIN_ERROR"
-
     def __init__(
         self,
         message: str,
         *,
-        code: str | None = None,
+        code: str = "DOMAIN_ERROR",
+        status_code: int = 422,
+        field: str | None = None,
         details: dict[str, Any] | None = None,
     ) -> None:
         super().__init__(message)
         self.message = message
-        if code is not None:
-            self.code = code
-        self.details: dict[str, Any] = details or {}
+        self.code = code
+        self.status_code = status_code
+        self.field = field
+        self.details = details or {}
 
     def to_dict(self) -> dict[str, Any]:
-        payload: dict[str, Any] = {"code": self.code, "message": self.message}
-        if self.details:
-            payload["details"] = self.details
-        return payload
-
-
-class ValidationFailure(DomainError):
-    """Нарушены правила данных (422)."""
-
-    status_code = 422
-    code = "VALIDATION_ERROR"
-
-
-class ConflictError(DomainError):
-    """Ошибка состояния: действие противоречит текущему состоянию (409)."""
-
-    status_code = 409
-    code = "CONFLICT"
-
-
-class NotFoundError(DomainError):
-    """Сущность не найдена (404)."""
-
-    status_code = 404
-    code = "NOT_FOUND"
-
-
-class GatewayError(DomainError):
-    """Внешняя система (ЕПГУ, Почта) вернула ошибку (502)."""
-
-    status_code = 502
-    code = "GATEWAY_ERROR"
+        body: dict[str, Any] = {
+            "code": self.code,
+            "message": self.message,
+            "details": self.details,
+        }
+        if self.field is not None:
+            body["field"] = self.field
+        return body

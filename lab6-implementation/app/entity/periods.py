@@ -1,32 +1,21 @@
-"""Календарная арифметика сроков.
+"""Арифметика сроков.
 
-Правило «2 месяца с даты выдачи» (DESIGN.md, 7.1) считается календарными
-месяцами: 15.01 + 2 мес = 15.03; 31.01 + 1 мес = 28/29.02.
+Календарные месяцы считаются с прижатием дня к концу месяца: 31 января +
+1 месяц = 28 февраля (или 29 февраля в високосный год). Рабочие дни считает
+отдельный календарь, потому что ему нужны праздники.
 """
 
 from __future__ import annotations
 
 import calendar
-from datetime import date, timedelta
+from datetime import date
 
 
-def add_months(value: date, months: int) -> date:
-    """Прибавить календарные месяцы с «прижатием» к концу месяца."""
-    total = value.year * 12 + (value.month - 1) + months
-    year, month_index = divmod(total, 12)
-    month = month_index + 1
-    last_day = calendar.monthrange(year, month)[1]
-    return date(year, month, min(value.day, last_day))
-
-
-def month_start(value: date) -> date:
-    return value.replace(day=1)
-
-
-def month_end(value: date) -> date:
-    return value.replace(day=calendar.monthrange(value.year, value.month)[1])
-
-
-def valid_until_for(issue_date: date, months: int = 12) -> date:
-    """Срок действия патента: 12 месяцев с даты выдачи минус один день."""
-    return add_months(issue_date, months) - timedelta(days=1)
+def add_months(start: date, months: int) -> date:
+    if months < 0:
+        raise ValueError("количество месяцев не может быть отрицательным")
+    month_index = start.month - 1 + months
+    year = start.year + month_index // 12
+    month = month_index % 12 + 1
+    day = min(start.day, calendar.monthrange(year, month)[1])
+    return date(year, month, day)

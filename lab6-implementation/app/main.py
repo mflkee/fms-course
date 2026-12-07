@@ -1,4 +1,4 @@
-"""Приложение FastAPI: сборка роутеров и отображение предметных ошибок."""
+"""FastAPI-приложение: два экрана и два системных события."""
 
 from __future__ import annotations
 
@@ -7,26 +7,23 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from app.boundary import contracts, deadlines, notifications, patents, reminders, system
+from app.boundary import anketa, roadmap, system
 from app.container import Container, build_container
 from app.errors import DomainError
-from app.seed import seed_demo_data
 
 
-def create_app(container: Container | None = None, *, seed: bool = True) -> FastAPI:
+def create_app(container: Container | None = None) -> FastAPI:
     application = FastAPI(
         title="ФМС — действия после получения патента",
         description=(
-            "Учебная реализация подсистемы (лаб. 6). 10 операций DESIGN.md "
-            "как REST-эндпоинты; модель проектирования — слои "
-            "boundary / control / entity / repository / gateway."
+            "Учебная реализация подсистемы (лаб. 6). Две операции: "
+            "сохранитьАнкету и запроситьДорожнуюКарту. Слои: boundary / control / "
+            "entity / repository / calendar."
         ),
-        version="2.0.0",
+        version="3.0.0",
     )
     if container is None:
         container = build_container()
-        if seed:
-            seed_demo_data(container)
     application.state.container = container
 
     @application.exception_handler(DomainError)
@@ -46,14 +43,7 @@ def create_app(container: Container | None = None, *, seed: bool = True) -> Fast
             },
         )
 
-    for module in (
-        patents,
-        contracts,
-        notifications,
-        reminders,
-        deadlines,
-        system,
-    ):
+    for module in (anketa, roadmap, system):
         application.include_router(module.router)
     return application
 
