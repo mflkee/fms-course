@@ -54,5 +54,7 @@ class RoadmapService:
                 )
             )
 
+        citizen.points = points
+        self._citizens.save(citizen)
         self._points.save(citizen.id, points)
         return points

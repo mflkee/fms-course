@@ -134,8 +134,17 @@ def test_points_are_saved_and_replaced(container, api):
     api.put_anketa()
     api.roadmap()
     assert len(container.points.for_citizen("citizen-1")) == 1
+    assert len(container.citizens.find().points) == 1
     api.roadmap()
     assert len(container.points.for_citizen("citizen-1")) == 1
+
+
+def test_anketa_change_clears_stale_points(container, api):
+    api.put_anketa()
+    api.roadmap()
+    assert len(container.citizens.find().points) == 1
+    api.put_anketa(contract_kind="трудовой", contract_date="2026-11-05")
+    assert container.citizens.find().points == []
 
 
 def test_full_map_order(api):
