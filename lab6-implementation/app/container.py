@@ -45,7 +45,7 @@ def build_container(
     rule_repository = RuleRepository(rules if rules is not None else default_rules())
     points = PointRepository()
     calculator = TermCalculator(calendar)
-    anketa_service = AnketaService(citizens, clock)
+    anketa_service = AnketaService(citizens, points, clock)
     roadmap_service = RoadmapService(citizens, rule_repository, points, calculator, clock)
     return Container(
         clock=clock,

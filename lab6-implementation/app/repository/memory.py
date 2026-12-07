@@ -49,3 +49,7 @@ class PointRepository:
     def for_citizen(self, citizen_id: str) -> list[MapPoint]:
         with self._lock:
             return list(self._points.get(citizen_id, []))
+
+    def delete(self, citizen_id: str) -> None:
+        with self._lock:
+            self._points.pop(citizen_id, None)

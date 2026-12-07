@@ -12,7 +12,7 @@ from app.entity.enums import ContractKind
 from app.entity.patent import Patent
 from app.entity.rvp import RVP
 from app.errors import DomainError
-from app.repository.memory import CitizenRepository
+from app.repository.memory import CitizenRepository, PointRepository
 
 
 @dataclass(frozen=True, slots=True)
@@ -30,8 +30,14 @@ class AnketaData:
 
 
 class AnketaService:
-    def __init__(self, citizens: CitizenRepository, clock: Clock) -> None:
+    def __init__(
+        self,
+        citizens: CitizenRepository,
+        points: PointRepository,
+        clock: Clock,
+    ) -> None:
         self._citizens = citizens
+        self._points = points
         self._clock = clock
 
     def save(self, data: AnketaData) -> Citizen:
@@ -60,6 +66,7 @@ class AnketaService:
 
         citizen.update_anketa(patent, rvp)
         self._citizens.save(citizen)
+        self._points.delete(citizen.id)
         return citizen
 
     def _validate(self, data: AnketaData) -> None:

@@ -145,6 +145,7 @@ def test_anketa_change_clears_stale_points(container, api):
     assert len(container.citizens.find().points) == 1
     api.put_anketa(contract_kind="трудовой", contract_date="2026-11-05")
     assert container.citizens.find().points == []
+    assert container.points.for_citizen("citizen-1") == []
 
 
 def test_full_map_order(api):
