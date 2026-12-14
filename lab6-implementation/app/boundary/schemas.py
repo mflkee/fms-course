@@ -39,7 +39,6 @@ class AnketaResponse(BaseModel):
 
 class RoadmapPointResponse(BaseModel):
     rule_code: str
-    rule_section: str
     title: str
     planned_date: date
     text: str

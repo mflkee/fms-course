@@ -25,3 +25,7 @@ class FixedClock:
 
     def today(self) -> date:
         return self._value
+
+    def set(self, value: date) -> None:
+        """Перевести часы: в тестах так проверяется пересчёт статусов."""
+        self._value = value

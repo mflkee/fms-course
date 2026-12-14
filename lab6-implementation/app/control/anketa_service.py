@@ -2,71 +2,29 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from datetime import date
 
+from app.entity.anketa import AnketaData
 from app.entity.citizen import Citizen
 from app.entity.clock import Clock
-from app.entity.contract import Contract
-from app.entity.enums import ContractKind
-from app.entity.patent import Patent
-from app.entity.rvp import RVP
 from app.errors import DomainError
-from app.repository.memory import CitizenRepository, PointRepository
-
-
-@dataclass(frozen=True, slots=True)
-class AnketaData:
-    series: str
-    number: str
-    issue_date: date
-    region: str
-    profession: str
-    contract_kind: ContractKind | None = None
-    contract_date: date | None = None
-    rvp_number: str | None = None
-    rvp_issue_date: date | None = None
-    rvp_registration_date: date | None = None
+from app.repository.memory import CitizenRepository
 
 
 class AnketaService:
     def __init__(
         self,
         citizens: CitizenRepository,
-        points: PointRepository,
         clock: Clock,
     ) -> None:
         self._citizens = citizens
-        self._points = points
         self._clock = clock
 
     def save(self, data: AnketaData) -> Citizen:
         self._validate(data)
         citizen = self._citizens.find()
-
-        patent = Patent(
-            series=data.series.strip(),
-            number=data.number.strip(),
-            issue_date=data.issue_date,
-            region=data.region.strip(),
-            profession=data.profession.strip(),
-        )
-        if data.contract_kind is not None and data.contract_date is not None:
-            patent.contracts.append(
-                Contract(kind=data.contract_kind, conclusion_date=data.contract_date)
-            )
-
-        rvp = None
-        if data.rvp_number is not None and data.rvp_issue_date is not None:
-            rvp = RVP(
-                number=data.rvp_number.strip(),
-                issue_date=data.rvp_issue_date,
-                registration_date=data.rvp_registration_date,
-            )
-
-        citizen.update_anketa(patent, rvp)
+        citizen.update_anketa(data)
         self._citizens.save(citizen)
-        self._points.delete(citizen.id)
         return citizen
 
     def _validate(self, data: AnketaData) -> None:

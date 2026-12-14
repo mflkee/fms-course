@@ -31,7 +31,17 @@ class BaseDate(StrEnum):
     RVP_ISSUE = "rvp_issue_date"
 
 
-class RuleKind(StrEnum):
-    EMPLOYMENT = "7.1"
-    NOTIFICATION = "7.2"
-    RVP_REGISTRATION = "10.3"
+class Condition(StrEnum):
+    """Условие включения пункта в карту: какие данные анкеты должны быть."""
+
+    PATENT = "патент получен"
+    CONTRACT = "договор заключён"
+    RVP = "РВП получено"
+
+
+class DoneFact(StrEnum):
+    """Какая дата анкеты означает, что пункт выполнен."""
+
+    CONTRACT_DATE = "дата заключения договора"
+    RVP_REGISTRATION_DATE = "дата регистрации по РВП"
+    NONE = "не подтверждается"

@@ -4,10 +4,9 @@ from __future__ import annotations
 
 from app.control.term_calculator import TermCalculator
 from app.entity.clock import Clock
-from app.entity.enums import PointStatus
 from app.entity.map_point import MapPoint
 from app.errors import DomainError
-from app.repository.memory import CitizenRepository, PointRepository, RuleRepository
+from app.repository.memory import CitizenRepository, RuleRepository
 
 
 class RoadmapService:
@@ -15,17 +14,16 @@ class RoadmapService:
         self,
         citizens: CitizenRepository,
         rules: RuleRepository,
-        points: PointRepository,
         calculator: TermCalculator,
         clock: Clock,
     ) -> None:
         self._citizens = citizens
         self._rules = rules
-        self._points = points
         self._calculator = calculator
         self._clock = clock
 
     def build(self) -> list[MapPoint]:
+        """Построить карту заново: статусы зависят от сегодняшнего дня и не хранятся."""
         citizen = self._citizens.find()
         if citizen.patent is None:
             raise DomainError(
@@ -38,23 +36,23 @@ class RoadmapService:
         points: list[MapPoint] = []
         for rule in self._rules.rules_for(citizen):
             planned_date = self._calculator.planned_date(rule, citizen)
-            status = rule.status(citizen, planned_date, today)
-            days_left = (planned_date - today).days
-            urgent = status in (PointStatus.IN_PROGRESS, PointStatus.EXPIRED) and days_left <= 7
+            done = citizen.done_date(rule.done_fact)
+            status = rule.status(done, planned_date, today)
             points.append(
-                MapPoint(
+                MapPoint.create(
                     rule_code=rule.code,
                     title=rule.title,
                     planned_date=planned_date,
-                    text=rule.text(citizen, planned_date, status),
+                    text=rule.text(citizen, planned_date, status, done),
                     status=status,
-                    days_left=days_left,
-                    urgent=urgent,
-                    rule_section=rule.section,
+                    today=today,
                 )
             )
-
-        citizen.points = points
-        self._citizens.save(citizen)
-        self._points.save(citizen.id, points)
+        points = self._sort_by_date(points)
+        citizen.set_map(points)
         return points
+
+    @staticmethod
+    def _sort_by_date(points: list[MapPoint]) -> list[MapPoint]:
+        """Порядок пунктов выводится из сроков: ближайший срок первым."""
+        return sorted(points, key=lambda point: point.planned_date)

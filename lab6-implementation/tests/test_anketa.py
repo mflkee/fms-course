@@ -34,7 +34,7 @@ def test_repeated_save_updates_anketa(api):
         rvp_issue_date="2026-12-01",
     )
     body = api.roadmap()
-    assert [point["rule_code"] for point in body["points"]] == ["7.1", "7.2", "10.3"]
+    assert {point["rule_code"] for point in body["points"]} == {"7.1", "7.2", "10.3"}
 
 
 def test_repeated_save_without_contract_removes_it(api):
@@ -273,3 +273,41 @@ def test_extra_field_is_rejected(api):
         422,
     )
     assert body["code"] == "REQUEST_VALIDATION_ERROR"
+
+
+def test_resave_updates_parts_instead_of_creating_new():
+    """Лаб. 3, альтернативы 1.3 и 1.4: повторное сохранение обновляет атрибуты."""
+    from datetime import date
+
+    from app.entity.anketa import AnketaData
+    from app.entity.citizen import Citizen
+    from app.entity.enums import ContractKind
+
+    base = {
+        "series": "72 26",
+        "number": "000001",
+        "issue_date": date(2026, 11, 1),
+        "region": "72",
+        "profession": "Водитель автомобиля",
+        "contract_kind": ContractKind.EMPLOYMENT,
+        "contract_date": date(2026, 11, 5),
+        "rvp_number": "РВП-001",
+        "rvp_issue_date": date(2026, 12, 1),
+    }
+    citizen = Citizen(id="c")
+    citizen.update_anketa(AnketaData(**base))
+    patent, rvp = citizen.patent, citizen.rvp
+    contract = patent.contracts[0]
+
+    citizen.update_anketa(
+        AnketaData(
+            **{
+                **base,
+                "contract_kind": ContractKind.CIVIL,
+                "rvp_registration_date": date(2026, 12, 4),
+            }
+        )
+    )
+    assert citizen.patent is patent
+    assert citizen.rvp is rvp and rvp.registration_date == date(2026, 12, 4)
+    assert patent.contracts == [contract] and contract.kind is ContractKind.CIVIL

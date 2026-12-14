@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends
 from app.boundary.deps import get_container
 from app.boundary.schemas import AnketaRequest, AnketaResponse
 from app.container import Container
-from app.control.anketa_service import AnketaData
+from app.entity.anketa import AnketaData
 
 router = APIRouter(prefix="/api/v1", tags=["анкета"])
 

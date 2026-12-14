@@ -1,3 +1,3 @@
-from app.repository.memory import CitizenRepository, PointRepository, RuleRepository
+from app.repository.memory import CitizenRepository, RuleRepository
 
-__all__ = ["CitizenRepository", "PointRepository", "RuleRepository"]
+__all__ = ["CitizenRepository", "RuleRepository"]
